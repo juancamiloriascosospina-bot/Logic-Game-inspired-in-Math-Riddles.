@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camilo's Problems</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .glass-effect {
+            background: #fffffff2;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .puzzle-container {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .correct-answer {
+            animation: correctPulse 0.6s ease-out;
+        }
+        
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); background-color: #10b981; }
+            100% { transform: scale(1); }
+        }
+        
+        .wrong-answer {
+            animation: shake 0.5s ease-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .sudoku-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 1px;
+            background-color: #4b5563;
+            border: 2px solid #4b5563;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .sudoku-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #1f2937;
+            color: #e5e7eb;
+            font-size: 18px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #4b5563;
+        }
+        
+        .sudoku-cell:hover {
+            background-color: #374151;
+        }
+        
+        .sudoku-cell.selected {
+            background-color: #7c3aed;
+            color: white;
+        }
+        
+        .sudoku-cell:nth-child(3n):not(:nth-child(9n)) {
+            border-right: 2px solid #374151;
+        }
+        
+        .sudoku-cell:nth-child(n+19):nth-child(-n+27),
+        .sudoku-cell:nth-child(n+46):nth-child(-n+54) {
+            border-bottom: 2px solid #374151;
+        }
+        
+        .code-editor {
+            background-color: #1f2937;
+            color: #e5e7eb;
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.5;
+            border: 1px solid #4b5563;
+        }
+        
+        .keyword { color: #a78bfa; }
+        .string { color: #34d399; }
+        .number { color: #60a5fa; }
+        .comment { color: #6b7280; }
+        
+        .level-badge {
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-gray-800 rounded-2xl shadow-2xl p-8 max-w-4xl w-full border border-purple-500/30">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-white mb-2">
+                <i class="fas fa-brain text-purple-400 mr-2"></i>
+                Camilo's Problems
+            </h1>
+            <p class="text-gray-300">Test your mind with 100 challenging puzzles!</p>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="mb-6">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-sm font-medium text-gray-300">Progress</span>
+                <span class="level-badge" id="currentLevel">Level 1</span>
+            </div>
+            <div class="w-full bg-gray-700 rounded-full h-3">
+                <div class="bg-gradient-to-r from-purple-500 to-pink-500 h-3 rounded-full transition-all duration-500" 
+                     id="progressBar" style="width: 1%"></div>
+            </div>
+            <div class="flex justify-between mt-1">
+                <span class="text-xs text-gray-400">1</span>
+                <span class="text-xs text-gray-400">100</span>
+            </div>
+            <!-- Level Grid Button -->
+            <div class="flex justify-center mt-4">
+                <button onclick="showLevelGrid()" id="gridBtn"
+                        class="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-all">
+                    <i class="fas fa-th mr-2"></i>Level Grid
+                </button>
+            </div>
+        </div>
+
+        <!-- Game Container -->
+        <div class="puzzle-container" id="puzzleContainer">
+            <!-- Puzzle content will be dynamically inserted here -->
+        </div>
+
+        <!-- Input Section -->
+        <div class="mt-6" id="inputSection">
+            <div class="flex gap-3">
+                <input type="text" 
+                       id="answerInput" 
+                       class="flex-1 px-4 py-3 border-2 border-gray-600 bg-gray-700 text-white rounded-lg focus:border-purple-500 focus:outline-none text-lg"
+                       placeholder="Enter your answer..."
+                       onkeypress="if(event.key === 'Enter') checkAnswer()">
+                <button onclick="checkAnswer()" 
+                        class="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold rounded-lg hover:from-purple-700 hover:to-pink-700 transition-all transform hover:scale-105">
+                    <i class="fas fa-check mr-2"></i>Submit
+                </button>
+                <button onclick="showHint()"
+                        class="px-3 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-all">
+                    <i class="fas fa-lightbulb"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Feedback Message -->
+        <div id="feedback" class="mt-4 text-center font-medium hidden"></div>
+
+        <!-- Stats (Timer Only) -->
+        <div class="mt-6 flex justify-center text-center">
+            <div class="bg-gray-900/50 rounded-lg p-3 border border-gray-500/30">
+                <div class="text-2xl font-bold text-gray-400" id="timer">00:00</div>
+                <div class="text-sm text-gray-300">Time</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Grid Modal -->
+    <div id="levelGridModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="fixed inset-0 flex items-center justify-center">
+            <div class="bg-gray-800 rounded-2xl p-8 max-w-4xl w-full max-h-[80vh] overflow-y-auto border border-purple-500/30">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-white">Level Selection</h2>
+                <button onclick="hideLevelGrid()" class="text-gray-400 hover:text-white transition-colors">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+            <div id="levelGrid" class="grid grid-cols-10 gap-2 mb-6">
+                <!-- Level grid will be generated here -->
+            </div>
+            <div class="flex justify-center gap-4 text-sm text-gray-400">
+                <div class="flex items-center">
+                    <div class="w-4 h-4 bg-green-500 rounded mr-2"></div>
+                    <span>Completed</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-4 h-4 bg-gray-600 rounded mr-2"></div>
+                    <span>Uncompleted</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
